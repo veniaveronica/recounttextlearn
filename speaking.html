@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
+<title>Speaking Practice — RecountLearn</title>
+<meta name="description" content="Practice speaking key vocabulary from the recount text story with auto-scoring and persistent progress.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  /* ================= SPEAKING CARD STYLING ================= */
+  .speaking-card {
+    background: #fff;
+    border: 1.5px solid var(--color-border);
+    border-radius: 18px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(15, 46, 43, 0.04);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .speaking-card:hover {
+    box-shadow: 0 10px 24px rgba(13, 148, 136, 0.1);
+    transform: translateY(-3px);
+  }
+  .speaking-card.is-completed {
+    border-color: #10B981;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F0FDF4 100%);
+  }
+  .speaking-card.is-perfect {
+    border-color: #059669;
+  }
+
+  .word-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-primary-light);
+    color: var(--color-primary-dark);
+  }
+  .speaking-card.is-completed .word-badge {
+    background: #DCFCE7;
+    color: #15803D;
+  }
+
+  .word-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--color-text);
+    margin-bottom: 0.15rem;
+  }
+  .word-phonetic {
+    font-size: 0.85rem;
+    color: var(--color-primary-dark);
+    margin: 0.35rem 0 0.25rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    line-height: 1.4;
+  }
+  .cara-baca-tag {
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #E0F2FE;
+    color: #0284C7;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .cara-baca-main {
+    font-weight: 700;
+    color: #0F172A;
+    font-size: 0.92rem;
+  }
+  .cara-baca-ipa {
+    font-size: 0.75rem;
+    color: #64748B;
+    font-family: monospace;
+    font-weight: 500;
+  }
+  .word-meaning {
+    font-size: 0.84rem;
+    color: var(--color-text-muted);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+  }
+  .btn-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    transition: all 0.2s;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+  .btn-play { background: #E0F2FE; color: #0284C7; }
+  .btn-play:hover { background: #BAE6FD; transform: scale(1.05); }
+  
+  .btn-record { background: #FCE7F3; color: #DB2777; }
+  .btn-record:hover { background: #FBCFE8; transform: scale(1.05); }
+  .btn-record.recording {
+    animation: pulse 1.5s infinite;
+    background: #BE185D;
+    color: #fff;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(219, 39, 119, 0.4); }
+    70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(219, 39, 119, 0); }
+    100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(219, 39, 119, 0); }
+  }
+
+  .status-wrap {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: right;
+  }
+  .status-text {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+  .status-sub {
+    font-size: 0.74rem;
+    color: #9CA3AF;
+  }
+
+  .audio-playback {
+    width: 100%;
+    height: 38px;
+    display: none;
+    border-radius: 8px;
+  }
+  .audio-playback.show {
+    display: block;
+  }
+
+  .feedback-box {
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    display: none;
+    text-align: left;
+    font-weight: 500;
+  }
+  .feedback-box.show {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback-success {
+    background: #D1FAE5;
+    color: #065F46;
+    border: 1px solid #34D399;
+  }
+  .feedback-warning {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FCD34D;
+  }
+  .feedback-error {
+    background: #FEE2E2;
+    color: #991B1B;
+    border: 1px solid #F87171;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ================= DASHBOARD & STATS ================= */
+  .dashboard-card {
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 2rem;
+  }
+  .dash-stat-pill {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    text-align: center;
+  }
+  .dash-stat-val {
+    font-size: 1.4rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--color-text);
+  }
+  .dash-stat-lbl {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 0.2rem;
+  }
+
+  /* Progress track */
+  .speaking-progress-track {
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--color-border);
+    overflow: hidden;
+    position: relative;
+  }
+  .speaking-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-primary), #10B981);
+    width: 0%;
+    transition: width 0.4s ease;
+    border-radius: var(--radius-pill);
+  }
+
+  /* Status Banner when submitted */
+  .submitted-banner {
+    background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%);
+    border: 1.5px solid #34D399;
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+  }
+
+  /* Modal score card design */
+  .score-card-modal-body {
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 2.25rem;
+  }
+  .cert-header {
+    border-bottom: 2px dashed var(--color-border);
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .cert-footer {
+    border-top: 2px dashed var(--color-border);
+    padding-top: 1.25rem;
+    margin-top: 1.5rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  /* Save indicator toast */
+  .auto-save-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.78rem;
+    color: #059669;
+    background: #ECFDF5;
+    padding: 0.3rem 0.75rem;
+    border-radius: var(--radius-pill);
+    font-weight: 600;
+    border: 1px solid #A7F3D0;
+  }
+</style>
+</head>
+<body data-page="speaking">
+
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar navlearn navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="index.html">
+      <span class="brand-mark"><i class="bi bi-clock-history"></i></span>
+      RecountLearn
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+      <i class="bi bi-list" style="font-size:1.6rem;"></i>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        <li class="nav-item"><a class="nav-link" data-nav="home" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" data-nav="material" href="material.html">Material</a></li>
+        <li class="nav-item"><a class="nav-link" data-nav="story" href="story.html">Story</a></li>
+        <li class="nav-item"><a class="nav-link" data-nav="vocabulary" href="vocabulary.html">Vocabulary</a></li>
+        <li class="nav-item"><a class="nav-link" data-nav="speaking" href="speaking.html">Speaking</a></li>
+        <li class="nav-item"><a class="nav-link" data-nav="quiz" href="quiz.html">Quiz</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= PAGE HEADER ================= -->
+<div class="container section-py pb-0 text-center">
+  <span class="section-label"><i class="bi bi-mic-fill"></i> Module 4</span>
+  <h1 class="section-heading">Speaking Practice</h1>
+  <p class="text-muted-brand mx-auto" style="max-width:640px;">
+    Listen to native pronunciations, record your own voice, and receive instant feedback. Your progress and voice recordings are automatically saved so you won't lose your work!
+  </p>
+</div>
+
+<div class="container section-py pt-4">
+
+  <!-- ================= STUDENT IDENTITY INTRO STATE (Mirrors Quiz) ================= -->
+  <div id="speakingIntroState" class="card-brand p-4 p-md-5 mx-auto text-center" style="max-width:500px; margin-top:2rem;">
+    <!-- Linked Student Greeting (Shown if already entered in Speaking or Quiz) -->
+    <div id="speakingLinkedStudentBox" class="d-none">
+      <div style="width:64px;height:64px;border-radius:18px;background:var(--color-primary-light);color:var(--color-primary-dark);display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1.25rem;">
+        <i class="bi bi-person-check-fill"></i>
+      </div>
+      <h3 class="mb-2 text-primary-dark">Welcome, <span id="speakingLinkedStudentName">Student</span>!</h3>
+      <p class="text-muted-brand mb-3">Class: <strong class="text-dark" id="speakingLinkedStudentClass">-</strong></p>
+      <div class="alert alert-success py-2 px-3 small rounded-pill d-inline-flex align-items-center gap-2 mb-4">
+        <i class="bi bi-check-circle-fill"></i> Profile connected
+      </div>
+      <button type="button" class="btn btn-brand-primary btn-lg-pill w-100" id="btnStartSpeakingLinked">
+        Start Speaking Practice <i class="bi bi-play-fill ms-1"></i>
+      </button>
+      <div class="mt-3">
+        <button type="button" class="btn btn-link btn-sm text-muted-brand text-decoration-none" id="btnChangeSpeakingIdentity">
+          <i class="bi bi-pencil-square me-1"></i> Not you? Change Name &amp; Class
+        </button>
+      </div>
+    </div>
+
+    <!-- Manual Form (Shown if not entered yet, or when clicking Change Name) -->
+    <div id="speakingManualFormBox">
+      <div style="width:60px;height:60px;border-radius:16px;background:var(--color-primary-light);color:var(--color-primary-dark);display:flex;align-items:center;justify-content:center;font-size:1.8rem;margin:0 auto 1.25rem;">
+        <i class="bi bi-person-fill"></i>
+      </div>
+      <h3 class="mb-2 text-primary-dark">Before we begin...</h3>
+      <p class="text-muted-brand small mb-4">Please enter your name and class. This information will be saved once and connected automatically to your Quiz &amp; Speaking certificate.</p>
+      <form id="speakingIdentityIntroForm" onsubmit="handleStartSpeaking(event)">
+        <div class="mb-3 text-start">
+          <label for="speakingStudentName" class="form-label fw-semibold">Full Name</label>
+          <input type="text" class="form-control rounded-3" id="speakingStudentName" placeholder="Enter your full name" required autocomplete="off">
+        </div>
+        <div class="mb-4 text-start">
+          <label for="speakingStudentClass" class="form-label fw-semibold">Class / Grade</label>
+          <input type="text" class="form-control rounded-3" id="speakingStudentClass" placeholder="e.g., X MIPA 1" required autocomplete="off">
+        </div>
+        <button type="submit" class="btn btn-brand-primary btn-lg-pill w-100" id="btnStartSpeaking">
+          Start Speaking Practice <i class="bi bi-play-fill ms-1"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= ACTIVE SPEAKING STATE ================= -->
+  <div id="speakingActiveState" class="d-none">
+
+    <!-- ================= SUBMITTED BANNER (Shown if already submitted) ================= -->
+    <div id="submittedBanner" class="submitted-banner d-none">
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-3">
+        <div style="width:48px;height:48px;background:#10B981;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;">
+          <i class="bi bi-award-fill"></i>
+        </div>
+        <div>
+          <div class="fw-bold text-dark fs-5 mb-0">Speaking Practice Submitted!</div>
+          <div class="text-muted-brand small">
+            Final Score: <strong class="text-success-brand fs-6" id="bannerScore">0/100</strong> &bull; 
+            Submitted on: <span id="bannerDate">-</span>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <button class="btn btn-brand-primary btn-sm px-3 rounded-pill" onclick="openScoreModal()">
+          <i class="bi bi-card-checklist me-1"></i> View Score Card
+        </button>
+        <button class="btn btn-outline-secondary btn-sm px-3 rounded-pill" onclick="confirmResetProgress()">
+          <i class="bi bi-arrow-counterclockwise me-1"></i> Re-take Practice
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= PROGRESS DASHBOARD ================= -->
+  <div class="dashboard-card">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+      <div class="d-flex align-items-center gap-2">
+        <div style="width:38px;height:38px;border-radius:10px;background:var(--color-primary-light);color:var(--color-primary-dark);display:flex;align-items:center;justify-content:center;font-size:1.1rem;">
+          <i class="bi bi-person-circle"></i>
+        </div>
+        <div>
+          <div class="fw-bold text-dark" id="dashStudentName">Guest Student</div>
+          <div class="text-muted-brand small" id="dashStudentClass">Class: -</div>
+        </div>
+        <button class="btn btn-link btn-sm text-primary-brand text-decoration-none p-0 ms-2" onclick="openIdentityModal()" title="Edit Name & Class">
+          <i class="bi bi-pencil-square"></i> Edit
+        </button>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="auto-save-pill">
+          <i class="bi bi-cloud-check-fill"></i> Auto-saved locally
+        </span>
+        <button class="btn btn-link btn-sm text-muted-brand text-decoration-none" onclick="confirmResetProgress()" title="Reset all recordings">
+          <i class="bi bi-arrow-counterclockwise"></i> Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="row g-2 g-md-3 mb-3">
+      <div class="col-4">
+        <div class="dash-stat-pill">
+          <div class="dash-stat-val text-primary-brand" id="statPracticed">0/15</div>
+          <div class="dash-stat-lbl">Practiced</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="dash-stat-pill">
+          <div class="dash-stat-val text-success-brand" id="statPerfect">0/15</div>
+          <div class="dash-stat-lbl">Perfect Pronunciation</div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="dash-stat-pill">
+          <div class="dash-stat-val text-accent-brand" id="statScore">0%</div>
+          <div class="dash-stat-lbl">Speaking Score</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="d-flex align-items-center gap-3">
+      <div class="speaking-progress-track flex-grow-1">
+        <div class="speaking-progress-fill" id="speakingProgressFill"></div>
+      </div>
+      <span class="fw-semibold text-muted-brand small" style="min-width:40px;text-align:right;" id="speakingProgressPct">0%</span>
+    </div>
+
+    <!-- Quick action buttons -->
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-4 pt-3 border-top">
+      <div class="text-muted-brand small">
+        <i class="bi bi-info-circle me-1"></i> Tap the mic to record. You can re-record each word as many times as you like.
+      </div>
+      <button class="btn btn-brand-primary rounded-pill px-4" id="btnSubmitSpeaking" onclick="handleSubmitSpeaking()">
+        <i class="bi bi-send-check-fill me-1"></i> Submit Speaking Score
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= CARDS GRID ================= -->
+  <div class="row g-3 g-md-4" id="speakingGrid">
+    <!-- cards injected by JS -->
+  </div>
+
+  <!-- Bottom Action -->
+  <div class="text-center mt-5">
+    <button class="btn btn-brand-primary btn-lg-pill px-5" onclick="handleSubmitSpeaking()">
+      <i class="bi bi-send-check-fill me-1"></i> Submit Speaking Score
+    </button>
+  </div>
+  </div><!-- /#speakingActiveState -->
+</div>
+
+<!-- ================= MODAL: STUDENT IDENTITY ================= -->
+<div class="modal fade" id="identityModal" tabindex="-1" aria-labelledby="identityModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="identityModalLabel">
+          <i class="bi bi-person-badge-fill text-primary-brand me-2"></i> Student Identity
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body py-3">
+        <p class="text-muted-brand small mb-3">Please fill in your name and class. This information will appear on your Speaking Score Certificate and final Quiz result.</p>
+        <form id="identityForm" onsubmit="saveStudentIdentity(event)">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input type="text" class="form-control rounded-3" id="modalInputName" placeholder="e.g. Budi Pratama" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Class / Grade</label>
+            <input type="text" class="form-control rounded-3" id="modalInputClass" placeholder="e.g. X MIPA 1" required>
+          </div>
+          <div class="d-grid mt-4">
+            <button type="submit" class="btn btn-brand-primary rounded-pill py-2">
+              Save & Continue <i class="bi bi-check-lg ms-1"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL: SCORE RESULT / CERTIFICATE ================= -->
+<div class="modal fade" id="scoreModal" tabindex="-1" aria-labelledby="scoreModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+      <div class="modal-header bg-soft-primary border-0 py-3">
+        <div class="d-flex align-items-center gap-2">
+          <span class="brand-mark" style="width:32px;height:32px;font-size:0.95rem;"><i class="bi bi-clock-history"></i></span>
+          <span class="fw-bold text-primary-dark">RecountLearn &bull; Speaking Assessment</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <div class="modal-body p-4 p-md-5" id="speakingScoreCard">
+        <!-- Certificate Header -->
+        <div class="text-center cert-header">
+          <span class="badge bg-soft-primary text-primary-brand px-3 py-2 rounded-pill fw-bold mb-2">
+            <i class="bi bi-mic-fill me-1"></i> MODULE 4 SPEAKING RESULT
+          </span>
+          <h2 class="fw-bold text-dark mb-1">Speaking Performance Report</h2>
+          <div class="text-muted-brand small" id="certDateTime">-</div>
+          
+          <div class="mt-3 p-2 bg-light rounded-3 d-inline-block px-4">
+            <i class="bi bi-person-fill text-primary-brand me-1"></i>
+            <strong id="certStudentName">Student Name</strong>
+            <span class="mx-2 text-muted">&bull;</span>
+            <span class="text-muted-brand">Class:</span> <strong id="certStudentClass">-</strong>
+          </div>
+        </div>
+
+        <!-- Score Ring -->
+        <div class="result-ring mb-4">
+          <svg viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="85"></circle>
+            <circle class="ring-fill" id="speakingRingFill" cx="100" cy="100" r="85"></circle>
+          </svg>
+          <div class="result-score-text">
+            <span class="num" id="modalScoreNum">0%</span>
+            <span class="denom" id="modalScoreDenom">0/15 words</span>
+          </div>
+        </div>
+
+        <!-- Breakdown Stats -->
+        <div class="row text-center mx-auto mb-4 g-2" style="max-width:440px;">
+          <div class="col-4">
+            <div class="p-2 border rounded-3 bg-light">
+              <div class="fw-bold text-dark fs-5" id="certPracticed">0/15</div>
+              <div class="text-muted-brand" style="font-size:0.75rem;">Practiced</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 border rounded-3 bg-light">
+              <div class="fw-bold text-success-brand fs-5" id="certPerfect">0/15</div>
+              <div class="text-muted-brand" style="font-size:0.75rem;">Perfect Words</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 border rounded-3 bg-light">
+              <div class="fw-bold text-primary-brand fs-5" id="certPoints">0</div>
+              <div class="text-muted-brand" style="font-size:0.75rem;">Total Points</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback Note -->
+        <div class="text-center mb-2">
+          <h4 id="certFeedbackTitle" class="fw-bold mb-1">Great Job!</h4>
+          <p class="text-muted-brand small mx-auto mb-0" id="certFeedbackText" style="max-width:500px;">
+            You have successfully completed the Speaking Practice module.
+          </p>
+        </div>
+
+        <div class="cert-footer text-center">
+          <i class="bi bi-shield-check text-success-brand me-1"></i> Certified Learning Assessment by <strong>RecountLearn</strong> &bull; Created by Venia Veronica
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer border-0 bg-light d-flex flex-wrap justify-content-between p-3" id="modalActionFooter">
+        <button class="btn btn-outline-secondary rounded-pill btn-sm px-3" data-bs-dismiss="modal">
+          Close & Review
+        </button>
+        <div class="d-flex gap-2">
+          <button class="btn btn-brand-outline rounded-pill btn-sm px-3" id="btnDownloadSpeakingCard">
+            <i class="bi bi-download me-1"></i> Download Score Card
+          </button>
+          <a href="quiz.html" class="btn btn-brand-primary rounded-pill btn-sm px-3">
+            Continue to Quiz <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= FOOTER ================= -->
+<footer class="footer-brand">
+  <div class="container">
+    <div class="row align-items-center g-3">
+      <div class="col-md-6 d-flex align-items-center gap-2">
+        <span class="brand-mark"><i class="bi bi-clock-history"></i></span>
+        <div>
+          <div class="fw-semibold">RecountLearn</div>
+          <div class="text-muted-brand" style="font-size:0.8rem;">Interactive English Learning Media</div>
+        </div>
+      </div>
+      <div class="col-md-6 text-md-end">
+        <p class="text-muted-brand mb-0" style="font-size:0.82rem;">Digital Learning Media — English<br>Created by Venia Veronica</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="js/main.js"></script>
+<script>
+/* ===========================================================
+   SPEAKING PRACTICE MODULE — CORE LOGIC
+   With persistent progress across browser sessions & submit score
+   =========================================================== */
+
+const wordsToPractice = [
+  { word: "There",         caraBaca: "dher (der)",           ipa: "/ðeər/",              meaning: "Di sana",               homophones: ["there", "their", "theyre", "they're"] },
+  { word: "Itinerary",     caraBaca: "ai-ti-ne-re-ri",       ipa: "/aɪˈtɪn.ə.rer.i/",    meaning: "Rencana perjalanan",    homophones: ["itinerary"] },
+  { word: "Exhausted",     caraBaca: "ig-zos-tid",          ipa: "/ɪɡˈzɔː.stɪd/",       meaning: "Sangat lelah",          homophones: ["exhausted"] },
+  { word: "Ancient",       caraBaca: "ein-syent",           ipa: "/ˈeɪn.ʃənt/",         meaning: "Kuno / bersejarah",     homophones: ["ancient"] },
+  { word: "Breathtaking",  caraBaca: "bret-tei-king",       ipa: "/ˈbreθˌteɪ.kɪŋ/",     meaning: "Menakjubkan",           homophones: ["breathtaking"] },
+  { word: "Crowded",       caraBaca: "krau-did",            ipa: "/ˈkraʊ.dɪd/",         meaning: "Ramai / padat",         homophones: ["crowded"] },
+  { word: "Drizzle",       caraBaca: "dri-zel",             ipa: "/ˈdrɪz.əl/",          meaning: "Gerimis",               homophones: ["drizzle"] },
+  { word: "Wandered",      caraBaca: "won-derd",            ipa: "/ˈwɒn.dəd/",          meaning: "Berjalan-jalan",        homophones: ["wandered", "wondered"] },
+  { word: "Souvenirs",     caraBaca: "su-ve-nirz",          ipa: "/ˌsuː.vəˈnɪəz/",      meaning: "Oleh-oleh",             homophones: ["souvenirs", "souvenir"] },
+  { word: "Spontaneously", caraBaca: "spon-tei-ni-es-li",    ipa: "/spɒnˈteɪ.ni.əs.li/", meaning: "Secara spontan",        homophones: ["spontaneously", "spontaneous"] },
+  { word: "Humid",         caraBaca: "hyu-mid",             ipa: "/ˈhjuː.mɪd/",         meaning: "Lembap",                homophones: ["humid"] },
+  { word: "Request",       caraBaca: "rikwest (rikuest)",   ipa: "/rɪˈkwest/",          meaning: "Meminta",               homophones: ["request"] },
+  { word: "Worthwhile",    caraBaca: "wert-wail",           ipa: "/ˌwɜːθˈwaɪl/",        meaning: "Berharga / sepadan",    homophones: ["worthwhile"] },
+  { word: "Unforgettable", caraBaca: "an-fer-ge-te-bel",    ipa: "/ˌʌn.fəˈɡet.ə.bəl/",  meaning: "Tak terlupakan",        homophones: ["unforgettable"] },
+  { word: "Cherish",       caraBaca: "ce-risy",             ipa: "/ˈtʃer.ɪʃ/",          meaning: "Mengenang / menghargai", homophones: ["cherish"] }
+];
+
+/* ================= INDEXED DB AUDIO STORAGE ================= */
+const DB_NAME = 'RecountLearnSpeakingDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'speaking_audio';
+
+function openAudioDB() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) {
+      resolve(null);
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function saveAudioToDB(wordIndex, dataUrl) {
+  try {
+    const db = await openAudioDB();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.put({ id: wordIndex, dataUrl: dataUrl, timestamp: Date.now() });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) {
+    console.warn("DB save failed", e);
+    return false;
+  }
+}
+
+async function getAudioFromDB(wordIndex) {
+  try {
+    const db = await openAudioDB();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.get(wordIndex);
+      req.onsuccess = () => resolve(req.result ? req.result.dataUrl : null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    console.warn("DB get failed", e);
+    return null;
+  }
+}
+
+async function clearAudioFromDB() {
+  try {
+    const db = await openAudioDB();
+    if (!db) return;
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    });
+  } catch (e) {
+    console.warn("DB clear failed", e);
+  }
+}
+
+/* ================= BUILD SPEAKING CARDS ================= */
+const grid = document.getElementById('speakingGrid');
+
+wordsToPractice.forEach((item, idx) => {
+  const col = document.createElement('div');
+  col.className = 'col-12 col-md-6 col-lg-4';
+  col.innerHTML = `
+    <div class="speaking-card" id="card-${idx}">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="word-badge" id="badge-${idx}">Word #${idx + 1}</span>
+          </div>
+          <h3 class="word-title">${item.word}</h3>
+          <div class="word-phonetic">
+            <span class="cara-baca-tag"><i class="bi bi-chat-quote-fill me-1"></i>Cara baca:</span>
+            <span class="cara-baca-main">${item.caraBaca}</span>
+          </div>
+          <div class="word-meaning"><i class="bi bi-translate text-muted me-1"></i>Arti: <strong>${item.meaning}</strong></div>
+        </div>
+        <button class="btn-icon btn-play" onclick="playAudio('${item.word}')" title="Listen pronunciation">
+          <i class="bi bi-volume-up-fill"></i>
+        </button>
+      </div>
+
+      <div class="controls">
+        <button class="btn-icon btn-record" id="recordBtn-${idx}" onclick="toggleRecord(${idx}, '${item.word}')" title="Record your voice">
+          <i class="bi bi-mic-fill"></i>
+        </button>
+        <div class="status-wrap">
+          <span class="status-text" id="status-${idx}">Ready to record</span>
+          <span class="status-sub" id="status-sub-${idx}">Tap mic to speak</span>
+        </div>
+      </div>
+
+      <div class="feedback-box" id="feedback-${idx}"></div>
+      <audio controls class="audio-playback" id="audio-${idx}"></audio>
+    </div>
+  `;
+  grid.appendChild(col);
+});
+
+/* ================= SPEECH SYNTHESIS (PLAY AUDIO) ================= */
+function playAudio(word) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.lang = 'en-US';
+    utterance.rate = 0.88;
+    window.speechSynthesis.speak(utterance);
+  } else {
+    alert("Sorry, your browser doesn't support text to speech!");
+  }
+}
+
+/* ================= RECORDING & RECOGNITION LOGIC ================= */
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let currentRecordingIdx = null;
+let currentStream = null;
+let speechRecognition = null;
+
+function checkPronunciationMatch(transcript, targetWord, wordObj) {
+  const cleanTrans = transcript.toLowerCase().replace(/[^\w\s]/gi, '').trim();
+  const cleanTarget = targetWord.toLowerCase().replace(/[^\w\s]/gi, '').trim();
+  const homophones = (wordObj && wordObj.homophones) ? wordObj.homophones : [cleanTarget];
+
+  // Exact match
+  if (cleanTrans === cleanTarget) {
+    return true;
+  }
+  // Ignore space differences (e.g. "breath taking" for "breathtaking", "worth while" for "worthwhile")
+  if (cleanTrans.replace(/\s+/g, '') === cleanTarget.replace(/\s+/g, '')) {
+    return true;
+  }
+  // Match target word as individual word in utterance
+  const words = cleanTrans.split(/\s+/);
+  if (words.includes(cleanTarget)) {
+    return true;
+  }
+  for (const h of homophones) {
+    const cleanH = h.toLowerCase().replace(/[^\w\s]/gi, '').trim();
+    if (cleanTrans === cleanH || cleanTrans.replace(/\s+/g, '') === cleanH.replace(/\s+/g, '') || words.includes(cleanH)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function saveWordProgress(idx, targetWord, transcript, isPerfect) {
+  const savedProgress = JSON.parse(localStorage.getItem('rl_speaking_progress') || '{}');
+  savedProgress[idx] = {
+    word: targetWord,
+    transcript: transcript,
+    score: isPerfect ? 100 : 0,
+    isPerfect: isPerfect,
+    timestamp: Date.now()
+  };
+  localStorage.setItem('rl_speaking_progress', JSON.stringify(savedProgress));
+  updateDashboard();
+}
+
+async function toggleRecord(idx, targetWord) {
+  // If already recording this word, stop it manually
+  if (isRecording && currentRecordingIdx === idx) {
+    stopRecording(idx);
+    return;
+  }
+  
+  // If recording another word, stop it first
+  if (isRecording) {
+    stopRecording(currentRecordingIdx);
+  }
+
+  const btn = document.getElementById(`recordBtn-${idx}`);
+  const status = document.getElementById(`status-${idx}`);
+  const statusSub = document.getElementById(`status-sub-${idx}`);
+  const audioPlayback = document.getElementById(`audio-${idx}`);
+  const feedbackBox = document.getElementById(`feedback-${idx}`);
+  const card = document.getElementById(`card-${idx}`);
+  const badge = document.getElementById(`badge-${idx}`);
+
+  // Reset feedback & audio for fresh attempt
+  feedbackBox.className = 'feedback-box';
+  feedbackBox.textContent = '';
+  audioPlayback.classList.remove('show');
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    currentStream = stream;
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = event => {
+      if (event.data.size > 0) {
+        audioChunks.push(event.data);
+      }
+    };
+
+    mediaRecorder.onstop = async () => {
+      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      
+      const reader = new FileReader();
+      reader.onloadend = async () => {
+        const dataUrl = reader.result;
+        audioPlayback.src = dataUrl;
+        audioPlayback.classList.add('show');
+        await saveAudioToDB(idx, dataUrl);
+      };
+      reader.readAsDataURL(audioBlob);
+
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+    };
+
+    // Instantiate fresh SpeechRecognition for every single attempt
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      speechRecognition = new SpeechRecognition();
+      speechRecognition.continuous = false;
+      speechRecognition.interimResults = false;
+      speechRecognition.lang = 'en-US';
+
+      speechRecognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.toLowerCase().replace(/[^\w\s]/gi, '').trim();
+        const wordObj = wordsToPractice[idx];
+        const isMatch = checkPronunciationMatch(transcript, targetWord, wordObj);
+
+        // Immediate automatic correction & visual update!
+        if (isMatch) {
+          feedbackBox.textContent = `🌟 Perfect! You said "${transcript}"`;
+          feedbackBox.className = 'feedback-box show feedback-success';
+          card.classList.add('is-completed', 'is-perfect');
+          badge.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> Perfect (100)`;
+          status.textContent = "Perfect Pronunciation";
+          statusSub.textContent = "100 / 100 points";
+          saveWordProgress(idx, targetWord, transcript, true);
+        } else {
+          feedbackBox.textContent = `❌ Oops! I heard "${transcript}". Try again!`;
+          feedbackBox.className = 'feedback-box show feedback-error';
+          card.classList.remove('is-completed', 'is-perfect');
+          badge.innerHTML = `<i class="bi bi-x-circle text-danger me-1"></i> Try Again`;
+          status.textContent = "Oops! Try again";
+          statusSub.textContent = `Heard: "${transcript}"`;
+          saveWordProgress(idx, targetWord, transcript, false);
+        }
+
+        // Auto-stop recording immediately once voice is recognized
+        if (isRecording && currentRecordingIdx === idx) {
+          stopRecording(idx);
+        }
+      };
+
+      speechRecognition.onerror = (event) => {
+        console.warn("Speech recognition error:", event.error);
+        if (event.error !== 'no-speech') {
+          feedbackBox.textContent = "Could not recognize speech. Please speak clearly into the mic.";
+          feedbackBox.className = 'feedback-box show feedback-error';
+          status.textContent = "Recognition error";
+          statusSub.textContent = "Tap mic to retry";
+        } else {
+          feedbackBox.textContent = "No voice heard. Please speak closer to the microphone.";
+          feedbackBox.className = 'feedback-box show feedback-error';
+          status.textContent = "No voice heard";
+          statusSub.textContent = "Tap mic to retry";
+        }
+        if (isRecording && currentRecordingIdx === idx) {
+          stopRecording(idx);
+        }
+      };
+
+      speechRecognition.onend = () => {
+        if (isRecording && currentRecordingIdx === idx) {
+          stopRecording(idx);
+        }
+      };
+
+      speechRecognition.start();
+    } else {
+      alert("Speech recognition is not supported in this browser. Please use Chrome or Edge.");
+    }
+
+    mediaRecorder.start();
+    isRecording = true;
+    currentRecordingIdx = idx;
+
+    btn.classList.add('recording');
+    btn.innerHTML = '<i class="bi bi-stop-fill"></i>';
+    btn.title = "Stop Recording";
+    status.textContent = "Listening...";
+    statusSub.textContent = "Speak clearly into mic";
+
+  } catch (err) {
+    console.error("Microphone access error:", err);
+    alert("Microphone access is required to practice speaking. Please enable microphone permissions in your browser.");
+  }
+}
+
+function stopRecording(idx) {
+  const btn = document.getElementById(`recordBtn-${idx}`);
+  const status = document.getElementById(`status-${idx}`);
+  const statusSub = document.getElementById(`status-sub-${idx}`);
+
+  if (speechRecognition) {
+    try { speechRecognition.stop(); } catch(e) {}
+  }
+
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+
+  if (btn) {
+    btn.classList.remove('recording');
+    btn.innerHTML = '<i class="bi bi-mic-fill"></i>';
+    btn.title = "Record again";
+  }
+
+  if (status && status.textContent === "Listening...") {
+    status.textContent = "Ready to record";
+    statusSub.textContent = "Tap mic to speak";
+  }
+
+  isRecording = false;
+  currentRecordingIdx = null;
+}
+
+function applyCardUI(idx, data) {
+  const card = document.getElementById(`card-${idx}`);
+  const badge = document.getElementById(`badge-${idx}`);
+  const status = document.getElementById(`status-${idx}`);
+  const statusSub = document.getElementById(`status-sub-${idx}`);
+  const feedbackBox = document.getElementById(`feedback-${idx}`);
+
+  if (!card) return;
+
+  if (data.isPerfect) {
+    card.classList.add('is-completed', 'is-perfect');
+    badge.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i> Perfect (100)`;
+    status.textContent = "Perfect Pronunciation";
+    statusSub.textContent = "100 / 100 points";
+    feedbackBox.className = "feedback-box show feedback-success";
+    feedbackBox.textContent = `🌟 Perfect! You said "${data.transcript}"`;
+  } else {
+    card.classList.remove('is-completed', 'is-perfect');
+    badge.innerHTML = `<i class="bi bi-x-circle text-danger me-1"></i> Try Again`;
+    status.textContent = "Oops! Try again";
+    statusSub.textContent = "Pronunciation incorrect";
+    feedbackBox.className = "feedback-box show feedback-error";
+    feedbackBox.textContent = `❌ Oops! I heard "${data.transcript}". Try again!`;
+  }
+}
+
+/* ================= RESTORE PROGRESS ON PAGE LOAD ================= */
+async function loadSavedProgress() {
+  const savedProgress = JSON.parse(localStorage.getItem('rl_speaking_progress') || '{}');
+
+  for (let idx = 0; idx < wordsToPractice.length; idx++) {
+    const data = savedProgress[idx];
+    if (data && data.isPerfect) {
+      applyCardUI(idx, data);
+
+      // Load saved audio from IndexedDB
+      const audioDataUrl = await getAudioFromDB(idx);
+      if (audioDataUrl) {
+        const audioPlayback = document.getElementById(`audio-${idx}`);
+        if (audioPlayback) {
+          audioPlayback.src = audioDataUrl;
+          audioPlayback.classList.add('show');
+        }
+      }
+    }
+  }
+
+  updateDashboard();
+  checkSubmittedState();
+}
+
+/* ================= UPDATE DASHBOARD STATS ================= */
+function calculateSpeakingStats() {
+  const savedProgress = JSON.parse(localStorage.getItem('rl_speaking_progress') || '{}');
+  const totalWords = wordsToPractice.length;
+  let practicedCount = 0;
+  let perfectCount = 0;
+  let totalScorePoints = 0;
+
+  for (let i = 0; i < totalWords; i++) {
+    if (savedProgress[i] && savedProgress[i].isPerfect) {
+      practicedCount++;
+      perfectCount++;
+      totalScorePoints += 100;
+    }
+  }
+
+  const finalScore = totalWords > 0 ? Math.round(totalScorePoints / totalWords) : 0;
+  const progressPct = Math.round((practicedCount / totalWords) * 100);
+
+  return {
+    practicedCount,
+    perfectCount,
+    totalWords,
+    finalScore,
+    totalScorePoints,
+    progressPct
+  };
+}
+
+function updateDashboard() {
+  const stats = calculateSpeakingStats();
+
+  document.getElementById('statPracticed').textContent = `${stats.practicedCount}/${stats.totalWords}`;
+  document.getElementById('statPerfect').textContent = `${stats.perfectCount}/${stats.totalWords}`;
+  document.getElementById('statScore').textContent = `${stats.finalScore}%`;
+
+  document.getElementById('speakingProgressFill').style.width = `${stats.progressPct}%`;
+  document.getElementById('speakingProgressPct').textContent = `${stats.progressPct}%`;
+
+  // Student Identity
+  const sName = localStorage.getItem('rl_student_name') || 'Guest Student';
+  const sClass = localStorage.getItem('rl_student_class') || '-';
+  document.getElementById('dashStudentName').textContent = sName;
+  document.getElementById('dashStudentClass').textContent = `Class: ${sClass}`;
+}
+
+/* ================= CHECK SUBMITTED STATE ================= */
+function checkSubmittedState() {
+  const isSubmitted = localStorage.getItem('rl_speaking_submitted') === 'true';
+  const banner = document.getElementById('submittedBanner');
+
+  if (isSubmitted) {
+    const score = localStorage.getItem('rl_speaking_score') || '0';
+    const date = localStorage.getItem('rl_speaking_date') || 'Recently';
+    document.getElementById('bannerScore').textContent = `${score}/100`;
+    document.getElementById('bannerDate').textContent = date;
+    banner.classList.remove('d-none');
+  } else {
+    banner.classList.add('d-none');
+  }
+}
+
+/* ================= STUDENT IDENTITY INTRO & MODAL ================= */
+let identityModalInstance = null;
+let scoreModalInstance = null;
+
+function checkStudentIdentityState() {
+  const sName = localStorage.getItem('rl_student_name');
+  const sClass = localStorage.getItem('rl_student_class');
+
+  const introState = document.getElementById('speakingIntroState');
+  const activeState = document.getElementById('speakingActiveState');
+  const linkedBox = document.getElementById('speakingLinkedStudentBox');
+  const manualBox = document.getElementById('speakingManualFormBox');
+
+  // Always show intro card state first on load
+  introState.classList.remove('d-none');
+  activeState.classList.add('d-none');
+
+  if (sName && sClass && sName !== 'Guest Student' && sClass !== '-') {
+    if (linkedBox && manualBox) {
+      linkedBox.classList.remove('d-none');
+      manualBox.classList.add('d-none');
+      document.getElementById('speakingLinkedStudentName').textContent = sName;
+      document.getElementById('speakingLinkedStudentClass').textContent = sClass;
+
+      const btnLinked = document.getElementById('btnStartSpeakingLinked');
+      if (btnLinked) {
+        btnLinked.onclick = () => {
+          introState.classList.add('d-none');
+          activeState.classList.remove('d-none');
+          updateDashboard();
+        };
+      }
+
+      const btnChange = document.getElementById('btnChangeSpeakingIdentity');
+      if (btnChange) {
+        btnChange.onclick = () => {
+          linkedBox.classList.add('d-none');
+          manualBox.classList.remove('d-none');
+          document.getElementById('speakingStudentName').value = sName;
+          document.getElementById('speakingStudentClass').value = sClass;
+        };
+      }
+    }
+  } else {
+    if (linkedBox && manualBox) {
+      linkedBox.classList.add('d-none');
+      manualBox.classList.remove('d-none');
+    }
+  }
+}
+
+function handleStartSpeaking(e) {
+  e.preventDefault();
+  const name = document.getElementById('speakingStudentName').value.trim();
+  const studentClass = document.getElementById('speakingStudentClass').value.trim();
+
+  if (!name || !studentClass) {
+    alert("Please enter both your name and class.");
+    return;
+  }
+
+  localStorage.setItem('rl_student_name', name);
+  localStorage.setItem('rl_student_class', studentClass);
+
+  document.getElementById('speakingIntroState').classList.add('d-none');
+  document.getElementById('speakingActiveState').classList.remove('d-none');
+  updateDashboard();
+}
+
+function openIdentityModal() {
+  const sName = localStorage.getItem('rl_student_name') || '';
+  const sClass = localStorage.getItem('rl_student_class') || '';
+  document.getElementById('modalInputName').value = sName === 'Guest Student' ? '' : sName;
+  document.getElementById('modalInputClass').value = sClass === '-' ? '' : sClass;
+
+  if (!identityModalInstance) {
+    identityModalInstance = new bootstrap.Modal(document.getElementById('identityModal'));
+  }
+  identityModalInstance.show();
+}
+
+function saveStudentIdentity(e) {
+  e.preventDefault();
+  const name = document.getElementById('modalInputName').value.trim();
+  const studentClass = document.getElementById('modalInputClass').value.trim();
+
+  if (name && studentClass) {
+    localStorage.setItem('rl_student_name', name);
+    localStorage.setItem('rl_student_class', studentClass);
+    updateDashboard();
+    if (identityModalInstance) identityModalInstance.hide();
+  }
+}
+
+/* ================= SUBMIT SPEAKING SCORE ================= */
+function handleSubmitSpeaking() {
+  const stats = calculateSpeakingStats();
+
+  if (stats.practicedCount === 0) {
+    alert("You have not practiced any words yet. Please record your voice for at least one word before submitting.");
+    return;
+  }
+
+  // Check if student identity is set
+  const currentName = localStorage.getItem('rl_student_name');
+  const currentClass = localStorage.getItem('rl_student_class');
+
+  if (!currentName || currentName === 'Guest Student' || !currentClass || currentClass === '-') {
+    alert("Please fill in your name and class before submitting your score.");
+    openIdentityModal();
+    return;
+  }
+
+  if (stats.practicedCount < stats.totalWords) {
+    const confirmProceed = confirm(
+      `You have completed ${stats.practicedCount} of ${stats.totalWords} words.\nUnrecorded words will receive 0 points.\n\nDo you want to submit your score now (${stats.finalScore}%)?`
+    );
+    if (!confirmProceed) return;
+  }
+
+  // Commit submission
+  const submissionDate = new Date().toLocaleDateString('en-US', {
+    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+
+  localStorage.setItem('rl_speaking_submitted', 'true');
+  localStorage.setItem('rl_speaking_score', stats.finalScore);
+  localStorage.setItem('rl_speaking_date', submissionDate);
+
+  // Update Banner & open score certificate
+  checkSubmittedState();
+  openScoreModal();
+}
+
+/* ================= SCORE MODAL / CERTIFICATE ================= */
+function openScoreModal() {
+  const stats = calculateSpeakingStats();
+  const studentName = localStorage.getItem('rl_student_name') || 'Guest Student';
+  const studentClass = localStorage.getItem('rl_student_class') || '-';
+  const date = localStorage.getItem('rl_speaking_date') || new Date().toLocaleString();
+  const score = parseInt(localStorage.getItem('rl_speaking_score') || stats.finalScore);
+
+  document.getElementById('certStudentName').textContent = studentName;
+  document.getElementById('certStudentClass').textContent = studentClass;
+  document.getElementById('certDateTime').textContent = date;
+
+  document.getElementById('certPracticed').textContent = `${stats.practicedCount}/${stats.totalWords}`;
+  document.getElementById('certPerfect').textContent = `${stats.perfectCount}/${stats.totalWords}`;
+  document.getElementById('certPoints').textContent = stats.totalScorePoints;
+
+  document.getElementById('modalScoreNum').textContent = `${score}%`;
+  document.getElementById('modalScoreDenom').textContent = `${stats.practicedCount}/${stats.totalWords} words`;
+
+  // Animate circular ring
+  const circumference = 2 * Math.PI * 85;
+  const ring = document.getElementById('speakingRingFill');
+  ring.style.strokeDasharray = circumference;
+  ring.style.strokeDashoffset = circumference;
+
+  let ringColor = 'var(--color-primary)';
+  if (score >= 80) ringColor = 'var(--color-success)';
+  else if (score < 50) ringColor = 'var(--color-danger)';
+  ring.style.stroke = ringColor;
+
+  // Feedback note
+  const title = document.getElementById('certFeedbackTitle');
+  const text = document.getElementById('certFeedbackText');
+  if (score >= 85) {
+    title.textContent = 'Outstanding Pronunciation! 🌟';
+    text.textContent = 'Excellent articulation and pronunciation! You have mastered the recount text vocabulary.';
+  } else if (score >= 70) {
+    title.textContent = 'Good Effort! 👍';
+    text.textContent = 'You did well practicing the vocabulary. Try re-recording any challenging words to get 100%.';
+  } else {
+    title.textContent = 'Keep Practicing! 💪';
+    text.textContent = 'Listen carefully to the audio guides and repeat each word to improve your speaking fluency.';
+  }
+
+  if (!scoreModalInstance) {
+    scoreModalInstance = new bootstrap.Modal(document.getElementById('scoreModal'));
+  }
+  scoreModalInstance.show();
+
+  // Animate ring on open
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      ring.style.strokeDashoffset = circumference - (score / 100) * circumference;
+    }, 200);
+  });
+}
+
+/* ================= DOWNLOAD SCORE CARD (PNG) ================= */
+document.getElementById('btnDownloadSpeakingCard').addEventListener('click', function() {
+  const btn = this;
+  const originalText = btn.innerHTML;
+  btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Saving...';
+  btn.disabled = true;
+
+  const cardElement = document.getElementById('speakingScoreCard');
+  const studentName = localStorage.getItem('rl_student_name') || 'Student';
+
+  html2canvas(cardElement, {
+    scale: 2,
+    backgroundColor: "#ffffff",
+    useCORS: true
+  }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = 'Speaking_Score_' + studentName.replace(/[^a-z0-9]/gi, '_').toLowerCase() + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  }).catch(err => {
+    console.error("Screenshot error:", err);
+    alert("Failed to create screenshot. Please capture your screen manually.");
+    btn.innerHTML = originalText;
+    btn.disabled = false;
+  });
+});
+
+/* ================= RESET PROGRESS ================= */
+async function confirmResetProgress() {
+  const confirmed = confirm(
+    "Are you sure you want to reset all speaking progress and recordings?\nYour saved voice recordings and submitted score will be cleared."
+  );
+  if (!confirmed) return;
+
+  // Clear DB & localStorage
+  await clearAudioFromDB();
+  localStorage.removeItem('rl_speaking_progress');
+  localStorage.removeItem('rl_speaking_submitted');
+  localStorage.removeItem('rl_speaking_score');
+  localStorage.removeItem('rl_speaking_date');
+
+  // Reset all DOM cards
+  wordsToPractice.forEach((_, idx) => {
+    const card = document.getElementById(`card-${idx}`);
+    const badge = document.getElementById(`badge-${idx}`);
+    const status = document.getElementById(`status-${idx}`);
+    const statusSub = document.getElementById(`status-sub-${idx}`);
+    const feedbackBox = document.getElementById(`feedback-${idx}`);
+    const audioPlayback = document.getElementById(`audio-${idx}`);
+
+    if (card) {
+      card.classList.remove('is-completed', 'is-perfect');
+    }
+    if (badge) badge.textContent = `Word #${idx + 1}`;
+    if (status) status.textContent = "Ready to record";
+    if (statusSub) statusSub.textContent = "Tap mic to speak";
+    if (feedbackBox) {
+      feedbackBox.className = "feedback-box";
+      feedbackBox.textContent = "";
+    }
+    if (audioPlayback) {
+      audioPlayback.src = "";
+      audioPlayback.classList.remove('show');
+    }
+  });
+
+  updateDashboard();
+  checkSubmittedState();
+  alert("Speaking progress has been reset. You can start practicing again from the beginning!");
+}
+
+/* ================= INITIALIZE ON LOAD ================= */
+document.addEventListener('DOMContentLoaded', () => {
+  checkStudentIdentityState();
+  loadSavedProgress();
+});
+</script>
+</body>
+</html>
